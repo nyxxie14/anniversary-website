@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Our Story — Eight Years of Us</title>
+<link rel="stylesheet" href="stylesheet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Lato:wght@300;400&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet" />
+
+<style>
+/* =========================================================
+   DESIGN TOKENS
+   ========================================================= */
+
+</style>
+</head>
+<body>
+
+<!-- ========================================================
+     LOADING SCREEN
+     ======================================================== -->
+<div id="loading-screen">
+  <div class="loading-heart">🌸</div>
+  <div class="loading-text">The Story of Nicole & Sofia…</div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+</div>
+
+<!-- ========================================================
+     FLOATING PARTICLES
+     ======================================================== -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- ========================================================
+     PROGRESS DOTS
+     ======================================================== -->
+<nav id="progress-track" aria-label="Chapter navigation"></nav>
+
+<!-- ========================================================
+     HERO
+     ======================================================== -->
+<header id="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-name">Nicole & Sofia</div>
+  <div class="hero-eyebrow">A love story told in chapters</div>
+  <h1 class="hero-title">
+    Eight Years
+    <em>of Us.</em>
+  </h1>
+  <p class="hero-sub" id="hero-sub">Since June 14, 2018</p>
+  <div class="hero-divider"><span>♡</span></div>
+  <div class="future-line">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <span>Scroll to begin</span>
+  <!-- <div class="hero-scroll">
+    <span>Scroll to begin</span>
+    <div class="scroll-line"></div>
+  </div> -->
+</header>
+
+<!-- ========================================================
+     TIMELINE (built by JS)
+     ======================================================== -->
+<main id="timeline"></main>
+
+<!-- ========================================================
+     ENDING
+     ======================================================== -->
+<section id="ending">
+  <div class="ending-glow"></div>
+  <div class="future-line">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="ending-year">∞</div>
+  <h2 class="ending-title">…and every day after.</h2>
+  <p class="ending-poem">
+    Not the end of the story.<br />
+    Just the end of this page.<br />
+    The rest we are still writing,<br />
+    together.
+  </p>
+  <div class="ending-hearts">♡ ♡ ♡</div>
+  <div class="ending-signature">Mahal na mahal kita, Lovey.</div>
+</section>
+
+<!-- ========================================================
+     DATA FILE
+     ======================================================== -->
+<script src="timeline-data.js"></script>
+
+<!-- ========================================================
+     MAIN SCRIPT
+     ======================================================== -->
+<script>
+/* -------------------------------------------------------
+   PARTICLES
+   ------------------------------------------------------- */
+(function setupParticles() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  const SYMBOLS = ['♡', '✦', '·', '✿', '⋆'];
+  const COLORS  = ['rgba(212,133,122,0.6)', 'rgba(201,160,96,0.5)', 'rgba(212,176,192,0.55)', 'rgba(142,168,138,0.4)'];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function spawnParticle() {
+    return {
+      x:    Math.random() * W,
+      y:    H + 20,
+      vx:   (Math.random() - 0.5) * 0.5,
+      vy:   -(Math.random() * 0.6 + 0.3),
+      alpha: Math.random() * 0.5 + 0.2,
+      size: Math.random() * 12 + 8,
+      sym:  SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+      col:  COLORS [Math.floor(Math.random() * COLORS.length)],
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: (Math.random() - 0.5) * 0.02,
+    };
+  }
+
+  function init() {
+    resize();
+    for (let i = 0; i < 35; i++) {
+      const p = spawnParticle();
+      p.y = Math.random() * H;
+      particles.push(p);
+    }
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, W, H);
+    if (particles.length < 45 && Math.random() < 0.04) particles.push(spawnParticle());
+
+    particles = particles.filter(p => p.y > -40 && p.alpha > 0.01);
+
+    particles.forEach(p => {
+      p.wobble += p.wobbleSpeed;
+      p.x  += p.vx + Math.sin(p.wobble) * 0.3;
+      p.y  += p.vy;
+      p.alpha -= 0.0007;
+
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.font = `${p.size}px serif`;
+      ctx.fillStyle = p.col;
+      ctx.textAlign = 'center';
+      ctx.fillText(p.sym, p.x, p.y);
+      ctx.restore();
+    });
+
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+  init();
+  tick();
+})();
+
+/* -------------------------------------------------------
+   AUDIO MANAGER — one song at a time
+   ------------------------------------------------------- */
+const AudioManager = (function() {
+  let current = null;   // { audio, updateUI }
+
+  function stop() {
+    if (current) {
+      current.audio.pause();
+      current.updateUI(false);
+      current = null;
+    }
+  }
+
+  function play(audio, updateUI) {
+    if (current && current.audio !== audio) stop();
+    current = { audio, updateUI };
+    audio.play().catch(() => {});
+    updateUI(true);
+  }
+
+  function toggle(audio, updateUI) {
+    if (current && current.audio === audio && !audio.paused) {
+      stop();
+    } else {
+      play(audio, updateUI);
+    }
+  }
+
+  return { toggle, stop };
+})();
+
+/* -------------------------------------------------------
+   BUILD TIMELINE
+   ------------------------------------------------------- */
+function buildTimeline() {
+  const container = document.getElementById('timeline');
+  const nav       = document.getElementById('progress-track');
+
+  TIMELINE_DATA.chapters.forEach((ch, idx) => {
+    // Progress dot
+    const dot = document.createElement('button');
+    dot.className = 'prog-dot';
+    dot.dataset.label = `Ch. ${ch.number}`;
+    dot.setAttribute('aria-label', ch.title);
+    dot.id = `dot-${ch.id}`;
+    dot.addEventListener('click', () => {
+      document.getElementById(`chapter-${ch.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    nav.appendChild(dot);
+
+    // Chapter wrapper
+    const wrap = document.createElement('article');
+    wrap.className = 'chapter';
+    wrap.id = `chapter-${ch.id}`;
+
+    // Spine
+    const spineCol = document.createElement('div');
+    spineCol.className = 'spine-col';
+    const node = document.createElement('div');
+    node.className = 'spine-node';
+    node.textContent = ch.emoji;
+    node.setAttribute('aria-hidden', 'true');
+    spineCol.appendChild(node);
+
+    // Story card
+    const cardCol = document.createElement('div');
+    cardCol.className = 'card-col';
+
+    const card = document.createElement('div');
+    card.className = 'story-card' + (ch.highlight ? ' is-highlight' : '');
+    card.style.setProperty('--card-accent', ch.accent || 'var(--rose)');
+
+    // Header
+    card.innerHTML = `
+      <div class="ch-number">Chapter ${ch.number}</div>
+      <div class="ch-subtitle">${ch.subtitle}</div>
+      <h2 class="ch-title">${ch.title}</h2>
+      <div class="ch-date">${ch.date}</div>
+    `;
+
+    // Story text
+    if (ch.story) {
+      const storyEl = document.createElement('p');
+      storyEl.className = 'ch-story';
+      storyEl.textContent = ch.story;
+      card.appendChild(storyEl);
+    }
+
+    // Highlighted quote for ch6
+    if (ch.highlight) {
+      const quote = document.createElement('blockquote');
+      quote.className = 'ch-quote';
+      quote.textContent = '"Tayo na babe"';
+      card.appendChild(quote);
+    }
+
+    // Promises list for ch8
+    if (ch.promises) {
+      const ul = document.createElement('ul');
+      ul.className = 'promises-list';
+      ch.promises.forEach(p => {
+        const li = document.createElement('li');
+        li.textContent = p;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+
+    if (ch.closing) {
+      const closing = document.createElement('p');
+      closing.className = 'ch-closing';
+      closing.textContent = ch.closing;
+      card.appendChild(closing);
+    }
+
+    // Audio player
+    if (ch.song) {
+      const player = buildPlayer(ch.song);
+      card.appendChild(player);
+    }
+
+    cardCol.appendChild(card);
+
+    // Empty col
+    const emptyCol = document.createElement('div');
+    emptyCol.className = 'empty-col';
+
+    wrap.appendChild(spineCol);
+    wrap.appendChild(cardCol);
+    wrap.appendChild(emptyCol);
+
+    container.appendChild(wrap);
+  });
+}
+
+/* -------------------------------------------------------
+   BUILD AUDIO PLAYER
+   ------------------------------------------------------- */
+function buildPlayer(song) {
+  const wrap  = document.createElement('div');
+  wrap.className = 'audio-player';
+
+  const audio = new Audio();
+  audio.src   = song.file;
+  audio.preload = 'none';
+
+  // Check if file likely exists (we can't truly verify without a server,
+  // so we try loading and show unavailable on error)
+  let fileAvailable = true;
+
+  const playBtn = document.createElement('button');
+  playBtn.className = 'play-btn';
+  playBtn.setAttribute('aria-label', 'Play / Pause');
+  playBtn.innerHTML = playIcon();
+
+  const infoWrap = document.createElement('div');
+  infoWrap.className = 'player-info';
+  infoWrap.innerHTML = `
+    <div class="song-title">${song.title}</div>
+    <div class="song-artist">${song.artist}</div>
+    <div class="progress-wrap" role="slider" aria-label="Seek" tabindex="0">
+      <div class="progress-bg">
+        <div class="progress-fill"></div>
+      </div>
+      <div class="time-label">0:00 / 0:00</div>
+    </div>
+  `;
+
+  const fill      = infoWrap.querySelector('.progress-fill');
+  const timeLabel = infoWrap.querySelector('.time-label');
+  const progWrap  = infoWrap.querySelector('.progress-wrap');
+
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60).toString().padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  function updateUI(playing) {
+    playBtn.innerHTML = playing ? pauseIcon() : playIcon();
+  }
+
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    fill.style.width = pct + '%';
+    timeLabel.textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+  });
+
+  audio.addEventListener('ended', () => {
+    fill.style.width = '0%';
+    updateUI(false);
+  });
+
+  audio.addEventListener('error', () => {
+    wrap.innerHTML = '';
+    wrap.innerHTML = `
+      <span style="font-size:1rem">♪</span>
+      <div class="player-info">
+        <div class="song-title">${song.title}</div>
+        <div class="song-artist">${song.artist}</div>
+        <div class="audio-unavailable">Place audio file at: ${song.file}</div>
+      </div>`;
+  });
+
+  playBtn.addEventListener('click', () => {
+    AudioManager.toggle(audio, updateUI);
+  });
+
+  // Seek on click
+  progWrap.addEventListener('click', (e) => {
+    if (!audio.duration) return;
+    const rect = progWrap.getBoundingClientRect();
+    const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    audio.currentTime = pct * audio.duration;
+  });
+
+  wrap.appendChild(playBtn);
+  wrap.appendChild(infoWrap);
+  return wrap;
+}
+
+function playIcon() {
+  return `<svg width="12" height="14" viewBox="0 0 12 14" fill="none"><path d="M2 1l9 6-9 6V1z" fill="white"/></svg>`;
+}
+function pauseIcon() {
+  return `<svg width="12" height="14" viewBox="0 0 12 14" fill="none"><rect x="1" y="1" width="4" height="12" rx="1" fill="white"/><rect x="7" y="1" width="4" height="12" rx="1" fill="white"/></svg>`;
+}
+
+/* -------------------------------------------------------
+   INTERSECTION OBSERVER — scroll animations + progress dots
+   ------------------------------------------------------- */
+function setupObserver() {
+  const chapters = document.querySelectorAll('.chapter');
+  const dots     = document.querySelectorAll('.prog-dot');
+
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        const id  = entry.target.id.replace('chapter-', '');
+        const dot = document.getElementById(`dot-${id}`);
+        dots.forEach(d => d.classList.remove('active'));
+        if (dot) dot.classList.add('active');
+      }
+    });
+  }, { threshold: 0.2 });
+
+  chapters.forEach(ch => obs.observe(ch));
+
+  // Ending scroll-in
+  const endingObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.animation = 'fadeUp 1s var(--ease-gentle) forwards';
+        e.target.style.opacity = '1';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('#ending > *').forEach(el => {
+    el.style.opacity = '0';
+    endingObs.observe(el);
+  });
+}
+
+/* -------------------------------------------------------
+   LOADING SCREEN DISMISS
+   ------------------------------------------------------- */
+function dismissLoader() {
+  setTimeout(() => {
+    document.getElementById('loading-screen').classList.add('hidden');
+  }, 2600);
+}
+
+/* -------------------------------------------------------
+   INIT
+   ------------------------------------------------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  buildTimeline();
+  setupObserver();
+  dismissLoader();
+
+  // Hero sub with anniversary
+  const heroSub = document.getElementById('hero-sub');
+  if (heroSub && TIMELINE_DATA.couple) {
+    heroSub.textContent = `Since ${TIMELINE_DATA.couple.anniversary}`;
+  }
+});
+</script>
+</body>
+</html>
